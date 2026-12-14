@@ -9,9 +9,10 @@ Aubin-Frankowski and Yohann De Castro (2026)**:
    Generalized Beurling–Lasso*.
 
 One notebook, `experiments.ipynb` (source of truth: `experiments.py` in
-[jupytext](https://jupytext.readthedocs.io/) percent format), reproduces all
-four publication figures and the in-text verification checks quoted in the
-papers' experiment sections.
+[jupytext](https://jupytext.readthedocs.io/) percent format), reproduces the
+three figures of Paper I, the two figures of a first, unpublished version of
+Paper II (Gaussian design) and the in-text verification checks quoted in the papers'
+experiment sections. The figure of Paper II comes from `spectral/`.
 
 ## Figures ↔ papers
 
@@ -20,7 +21,9 @@ papers' experiment sections.
 | I | Paper I, Fig 1 (§5.2) | Certifiability of Lion-K and Muon | `fig_lion_muon_delta.pdf` |
 | I | Paper I, Fig 2 (§5.1) | Dual certificate evolution along CPGD | `fig_certificate_evolution.pdf` |
 | I | Paper I, Fig 3 (§5.1) | Fenchel–Young duality-gap decomposition | `fig_fy_decomposition_synthetic.pdf` |
-| II | Paper II, Fig 1 (§4.2) | Well-specified logistic GBL, parametric rate | `fig_logistic_well_spec.pdf` |
+| II | Paper II, Fig 1 (§3.4) | Empirical logistic GBL under the spectral design, one draw (outside the theory of the paper) | `fig_logistic_spectral_single.pdf` |
+
+The figure of Paper II comes from the scripts in `spectral/` (random Fourier features; see `spectral/README.md`).
 
 ## Structure
 
@@ -57,9 +60,13 @@ them (e.g. into a LaTeX project):
 FYG_FIGS_DIR=/path/to/latex/figs jupyter nbconvert --to notebook --execute experiments.ipynb
 ```
 
-A full run takes roughly 10–40 minutes on a laptop (the CPGD trajectories use
-30 000 iterations, plus a doubled-horizon reference run, and the logistic
-sweep runs five sample sizes up to n = 10 000).
+A full run takes roughly 1.5 to 2 hours on a laptop. Most of it is the logistic
+rate sweep of the first version of Paper II (Gaussian design): five sample sizes up to n = 10 000,
+200 random draws each, 10 000 CPGD iterations per run (about one hour). Set
+`FYG_N_REPS` to a smaller number for a quick check, e.g. `FYG_N_REPS=12`
+(about 4 minutes for the sweep, with wider confidence intervals). The other
+parts take 10–40 minutes (the CPGD trajectories use 30 000 iterations, plus a
+doubled-horizon reference run).
 
 ## Citation
 

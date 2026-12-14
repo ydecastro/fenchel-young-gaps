@@ -24,16 +24,19 @@
 # 2. **Paper II** — *Localization and Exact Support Recovery for the
 #    Generalized Beurling–Lasso*.
 #
-# The notebook reproduces **all four publication figures** of the two papers,
-# together with the short in-text verification checks quoted in their
-# experiment sections:
+# The notebook reproduces the three figures of Paper I and the two figures of the
+# first version of Paper II (Gaussian design), together with the short in-text
+# verification checks quoted in their experiment sections. The figure of the
+# current Paper II (spectral design) comes from the scripts in `spectral/`:
 #
 # | Part | Paper | Figure | File | Where |
 # |---|---|---|---|---|
 # | I | Paper I | Fig 1 (`fig:lion_muon_delta`) | `fig_lion_muon_delta.pdf` | intro + §5.2 |
 # | I | Paper I | Fig 2 (`fig:certificate_evolution`) | `fig_certificate_evolution.pdf` | §5.1 |
 # | I | Paper I | Fig 3 (`fig:fy_decomposition_synthetic`) | `fig_fy_decomposition_synthetic.pdf` | §5.1 |
-# | II | Paper II | Fig 1 (`fig:logistic_well_spec`) | `fig_logistic_well_spec.pdf` | §4.2 |
+# | II | Paper II | Fig 1 (`fig:logistic_well_spec`) | `fig_logistic_spectral_single.pdf` | §3.4, `spectral/` |
+# | II | Paper II, first version | Fig 1, Gaussian design | `earlier_gaussian/fig_logistic_well_spec.pdf` | this notebook |
+# | II | Paper II, first version | Fig 2, Gaussian design | `earlier_gaussian/fig_logistic_rate_ci.pdf` | this notebook |
 #
 # All shared utilities live in the `gbl/` package next to this notebook
 # (`particles.py`, `problems.py`, `optimizers.py`, `fy.py`, `utils.py`,
@@ -1096,22 +1099,36 @@ plt.show()
 
 # %% [markdown]
 # ---
-# # Part II — Paper II experiment (*Localization and Exact Support Recovery for the GBL*, §4.2)
+# # Part II — Paper II experiment (*Localization and Exact Support Recovery for the GBL*)
 #
-# The worked example of Paper II: the **well-specified logistic GBL** with a
-# Gaussian carrier, solved by CPGD, illustrating the parametric statistical
-# rate of **Corollary 11** (`coro:logistic_sinc4_recovery`): at the balance
+# The current Paper II has one figure (Figure 1, `fig:logistic_well_spec`, §3.4): the empirical
+# logistic GBL under the sinc-4 spectral design, solved by CPGD and certified by the Fenchel–Young
+# gap. It lies outside the theory of the paper, which treats the logistic GBL in population
+# (Remark 3.15, `rem:logistic_population`). Its code is in `spectral/` (last section of this notebook).
+#
+# The cells below reproduce the experiment of a first, unpublished version of Paper II, with a
+# Gaussian feature map. That version compared the runs with a rate on labels, which the current
+# paper does not state; the statement numbers quoted in these cells are those of that version.
+#
+# *First version.* The worked example of Paper II: the **well-specified logistic GBL**, solved
+# by CPGD, compared with the parametric statistical rate of **Corollary 4.4**
+# (`coro:logistic_sinc4_recovery`): at the balance
 # $\lambda_n\asymp\sqrt{\log n/n}$ the recovery error reaches
 # $\mathcal{O}_{\mathbb P}(\sqrt{\log n/n})$, the parametric rate up to a
 # logarithmic factor. The abstract recovery guarantee is
-# **Theorem 2** (`thm:support_stability`) under the non-degenerate source
-# condition **Definition 8** (`def:NDSC`), verified for the logistic $\Phi$
-# through the sinc-4 pivot via the Kernel Switch (**Propositions 9 and 10**).
+# **Theorem 3.3** (`thm:support_stability`) under the non-degenerate source
+# condition **Definition 3.2** (`def:NDSC`). Corollary 4.4 verifies it for a
+# band-limited profile matched to the sinc-4 kernel, whose model kernel is
+# then itself LPC (**Lemma 4.2**, `lem:truncated_sinc4`), with the functional
+# noise controlled by **Proposition 4.1** (`prop:logistic_noise_input`). The runs
+# below use a Gaussian feature map, which is not band-limited: they lie outside
+# the matched setting of Corollary 4.4, and its rate is what they are compared
+# against, not what the theory guarantees for them.
 
 # %% [markdown]
 # # Worked example: the well-specified logistic GBL
 #
-# **The setup (analysed in Paper II §4.1, `sec:logistic_sinc4`).** A binary-classification ground truth on
+# **The setup (the example of Paper II §4.1, `sec:logistic_sinc4`, run as in its experiment §4.2 with a Gaussian profile).** A binary-classification ground truth on
 # $\mathcal{X} = [0,1]$: $k$ spikes at known positions $x_j^\star$ with
 # amplitudes $(a_j^\star)$ and signs $(s_j^\star)$. The noiseless logit is
 # $g^\star = \Phi\mu^\star$ with $(\Phi\mu)(s) = \int \varphi(s-x)\,d\mu(x)$
@@ -1122,15 +1139,17 @@ plt.show()
 # $$
 # \min_\mu \;\frac{1}{n}\sum_i\log(1 + e^{-y_i (\Phi\mu)(\mathsf{s}_i)}) + \lambda\|\mu\|_{\mathrm{TV}}.
 # $$
-# **The claim (Corollary 11, `coro:logistic_sinc4_recovery`).** Combining the
-# abstract **Theorem 2** (`thm:support_stability`) with the sinc-4 Kernel-Switch
-# verification (**Proposition 9**, `prop:logistic_kernel_switch`) and the
-# functional-noise control of **Proposition 10** (`prop:logistic_noise_input`), the
-# recovery error
+# **The claim (Corollary 4.4, `coro:logistic_sinc4_recovery`).** For a
+# band-limited profile matched to the sinc-4 kernel (**Lemma 4.2**,
+# `lem:truncated_sinc4`), combining the abstract **Theorem 3.3**
+# (`thm:support_stability`) with the functional-noise control of
+# **Proposition 4.1** (`prop:logistic_noise_input`), the recovery error
 # $\sum_i |\hat a_i - a_i^\star| + \sum_i \|\hat x_i - x_i^\star\|$
 # is $\mathcal{O}_{\mathbb{P}}(\lambda + C_\varphi/\sqrt n)$ (eq. `logistic_pop_rate`), with the
 # balancing $\lambda_n \asymp \sqrt{\log n/n}$ yielding the *parametric* rate
 # $\mathcal{O}_{\mathbb{P}}(\sqrt{\log n/n})$, up to a logarithmic factor.
+# The Gaussian feature map used here is outside this matched setting, so the
+# runs are compared with the corollary's rate rather than covered by it.
 #
 # **What this section illustrates.**
 # - **§A.** Synthesis of a well-specified ground truth and a confirmation that
@@ -1142,7 +1161,7 @@ plt.show()
 # - **§C.** The parametric rate. We sweep
 #   $n\in\{500,1000,2000,5000,10000\}$, set $\lambda_n = c/\sqrt n$, run CPGD to
 #   convergence, and plot the recovery error against $n$ on log-log axes
-#   (Corollary 11).
+#   (Corollary 4.4).
 # - **§D.** Takeaways.
 
 # %% [markdown]
@@ -1232,7 +1251,7 @@ plt.show()
 # $\lambda_n = 0.3/\sqrt n \approx 0.0067$ and $T = 10\,000$ outer iterations
 # (the constant $0.3$ is chosen so that the cluster mass on Figure N' is
 # directly comparable to the truth amplitudes — a larger $\lambda$ such as
-# $1/\sqrt n$ still satisfies the Corollary 11 rate but produces a $\sim\!3\times$
+# $1/\sqrt n$ still satisfies the Corollary 4.4 rate but produces a $\sim\!3\times$
 # amplitude shrinkage that obscures the overlay; we use $0.7/\sqrt n$ in §C
 # below for the parametric-rate sweep). The `LogisticGaussianBlasso` problem
 # class handles the logistic loss + its gradient + the Fréchet derivative
@@ -1243,7 +1262,7 @@ plt.show()
 # Lambda is chosen as c/sqrt(n) with c=0.3 — small enough that BLASSO
 # amplitude shrinkage is mild (~20%) so cluster mass on Figure N' is
 # directly comparable to the truth amplitudes. The asymptotic rate of
-# Corollary 11 (coro:logistic_sinc4_recovery) requires lambda_n ~ sqrt(log n / n) up to constants.
+# Corollary 4.4 (coro:logistic_sinc4_recovery) requires lambda_n ~ sqrt(log n / n) up to constants.
 LOG_LAMBDA_C = 0.3
 LOG_LAMBDA_2k = LOG_LAMBDA_C / np.sqrt(2000)
 LOG_T = 10_000           # 10k iterations to let amplitudes converge
@@ -1358,7 +1377,7 @@ plt.show()
 # $|a^\star_j|\in\{1.0,1.5\}$ to within a $\sim 20\%$ BLASSO shrinkage —
 # the expected $O(\lambda)$ bias of the regulariser. §C below uses
 # $\lambda_n = 0.7/\sqrt n$ for the recovery-vs-$n$ sweep, which still
-# matches the Corollary 11 rate but with less shrinkage at the moderate
+# matches the Corollary 4.4 rate but with less shrinkage at the moderate
 # sample sizes shown.
 
 # %% [markdown]
@@ -1372,7 +1391,7 @@ plt.show()
 # violation is small because the logistic objective bends $\eta$ much less
 # aggressively than the least-squares one in the tails. Strict off-support
 # feasibility together with non-degenerate curvature at the spikes is exactly
-# the NDSC (**Def 8**, `def:NDSC`) that drives **Theorem 2**.
+# the NDSC (**Def 3.2**, `def:NDSC`) that drives **Theorem 3.3**.
 
 # %%
 ma_log_2k = mirror_alignment_check(
@@ -1385,7 +1404,7 @@ print_mirror_alignment(ma_log_2k, label="(logistic GBL, n=2000)")
 # %% [markdown]
 # ## §C — Recovery quality at large $n$
 #
-# **Theoretical claim (Corollary 11, `coro:logistic_sinc4_recovery`).** With the
+# **Theoretical claim (Corollary 4.4, `coro:logistic_sinc4_recovery`).** With the
 # balancing $\lambda_n \asymp \sqrt{\log n/n}$, the recovery error
 # $\sum_i |\hat a_i - a_i^\star| + \sum_i \|\hat x_i - x_i^\star\|$ is
 # $\mathcal{O}_\mathbb{P}(\sqrt{\log n/n})$, i.e.\ the parametric statistical
@@ -1487,24 +1506,32 @@ plt.show()
 # %% [markdown]
 # ### Parametric-rate sweep (cluster-aggregated position error)
 #
-# The full sample-size sweep verifies the slope $-1/2$ on the position
-# component of the recovery error. This is the component that the support
-# stability of **Theorem 2** (`thm:support_stability`) localises through the
+# The full sample-size sweep measures the slope of the position component
+# of the recovery error, to be compared with $-1/2$. This is the component that the support
+# stability of **Theorem 3.3** (`thm:support_stability`) localises through the
 # $\sqrt{\tau\,\lambda L_R}$-type error bound, fed by the
-# kernel-mean-embedding functional noise $w_n$ of **Proposition 10**
+# kernel-mean-embedding functional noise $w_n$ of **Proposition 4.1**
 # (`prop:logistic_noise_input`) at sub-Gaussian rate $C_\varphi/\sqrt n$; the
 # amplitude component is bias-dominated, with a separate $\lambda$ scaling. We
 # run $n\in\{500, 1000, 2000, 5000, 10000\}$ with $\lambda_n=0.7/\sqrt n$
-# and 12 random repetitions per $n$, shown as a mean curve with a shaded
-# 95% confidence interval on the mean.
+# and 200 random repetitions per $n$ (about one hour on a laptop; set the
+# environment variable `FYG_N_REPS` to a smaller number for a quick run),
+# shown as a mean curve with a shaded
+# 95% confidence interval on the mean. Each run takes $10\,000$ CPGD
+# iterations, enough for its final Fenchel--Young gap to fall below
+# $10^{-4}$, far under $1/\sqrt n$ (a horizon of $3\,000$ iterations, used
+# before 2026-10-15, left the small-$n$ runs unconverged and steepened the
+# fitted slope to $-0.57$).
 
 # %%
 LOG_N_GRID = [500, 1000, 2000, 5000, 10000]
 LOG_LAM_C = 0.7
-N_REPETITIONS = 12    # multiple random draws -> confidence interval on the mean
-LOG_T_SWEEP = 3000
+N_REPETITIONS = int(_os.environ.get("FYG_N_REPS", "200"))   # independent random draws per n -> confidence interval on the mean
+LOG_T_SWEEP = 10_000   # long enough for every run to converge (final FY gap <= 1e-4, see GAPS_BY_N)
 
 pos_errs_by_n = {n: [] for n in LOG_N_GRID}
+GAPS_BY_N = {n: [] for n in LOG_N_GRID}   # final oracle-free FY gap of each run
+missed_by_n = {n: [] for n in LOG_N_GRID}  # number of truth spikes with no active particle nearby
 amp_errs_by_n = {n: [] for n in LOG_N_GRID}
 print("Running parametric-rate sweep (cluster-aggregated)...")
 for n in LOG_N_GRID:
@@ -1531,15 +1558,20 @@ for n in LOG_N_GRID:
             ev = problem_n(p_n)
             ev.Jp_backward
             opt_n.step()
+        rec_n = FYTracker(problem=problem_n, grid=log_grid).record(LOG_T_SWEEP, p_n, lam=lam_n)
+        GAPS_BY_N[n].append(float(rec_n.delta))
         err = cluster_recovery_error(
             p_n, LOG_SPIKES, LOG_AMPS, LOG_SIGNS,
             cluster_radius=3 * LOG_SIGMA_PHI, activity_threshold=1e-3,
         )
         pos_errs_by_n[n].append(err["pos_err"])
         amp_errs_by_n[n].append(err["amp_err"])
+        missed_by_n[n].append(err["n_missed"])
     print(f"  n={n:6d}  lambda_n={lam_n:.4f}  "
           f"pos_err mean={np.mean(pos_errs_by_n[n]):.4f}  "
-          f"amp_err mean={np.mean(amp_errs_by_n[n]):.4f}")
+          f"amp_err mean={np.mean(amp_errs_by_n[n]):.4f}  "
+          f"max final FY gap={max(GAPS_BY_N[n]):.1e}  "
+          f"all spikes found in {np.mean(np.array(missed_by_n[n]) == 0):.0%} of runs")
 
 # %%
 ns = np.array(LOG_N_GRID, dtype=float)
@@ -1553,8 +1585,29 @@ _Z95 = 1.96
 pos_ci = _Z95 * pos_std / np.sqrt(N_REPETITIONS)
 amp_ci = _Z95 * amp_std / np.sqrt(N_REPETITIONS)
 
-# Fit slope on log-log for the position error
+# Fit slope on log-log for the position error (all runs; biased low at small n,
+# where a missed spike counts as zero position error)
 slope_pos, intercept_pos = np.polyfit(np.log(ns), np.log(pos_mean), 1)
+
+# Position error conditionally on detecting every spike, and detection rate.
+det_rate = np.array([np.mean(np.array(missed_by_n[n]) == 0) for n in LOG_N_GRID])
+pos_ok = {n: np.array([e for e, m in zip(pos_errs_by_n[n], missed_by_n[n]) if m == 0])
+          for n in LOG_N_GRID}
+pos_ok_mean = np.array([pos_ok[n].mean() for n in LOG_N_GRID])
+pos_ok_ci = np.array([_Z95 * pos_ok[n].std(ddof=1) / np.sqrt(len(pos_ok[n])) for n in LOG_N_GRID])
+# Power-law fit on the sizes where every run finds every spike, with a
+# bootstrap 95% interval on the slope (resampling the runs at each n).
+full = det_rate == 1.0
+slope_full, intercept_full = np.polyfit(np.log(ns[full]), np.log(pos_ok_mean[full]), 1)
+_rng = np.random.default_rng(1)
+_boot = [np.polyfit(np.log(ns[full]),
+                    np.log([_rng.choice(pos_ok[n], len(pos_ok[n])).mean()
+                            for n, f in zip(LOG_N_GRID, full) if f]), 1)[0]
+         for _ in range(4000)]
+slope_full_ci = np.percentile(_boot, [2.5, 97.5])
+print("detection rate by n:", dict(zip(LOG_N_GRID, np.round(det_rate, 3))))
+print(f"slope on n >= {int(ns[full][0])} (all runs find every spike): {slope_full:.3f}, "
+      f"bootstrap 95% CI [{slope_full_ci[0]:.3f}, {slope_full_ci[1]:.3f}]")
 
 fig, (axL, axR) = plt.subplots(1, 2, figsize=(14, 4.5))
 
@@ -1588,26 +1641,30 @@ axR.set_ylabel(r"$\sum_j |\hat a_j - a_j^\star|$ (cluster-aggregated)")
 axR.set_title("Figure O' — Amplitude bias (right)")
 axR.grid(True, which="both", alpha=0.3); axR.legend(fontsize=9)
 
-fig.suptitle(rf"Parametric rate verification on the well-specified logistic GBL"
-             rf" — position slope = ${slope_pos:.2f}$, Corollary 11 predicts $-1/2$")
+fig.suptitle(rf"Rate sweep on the well-specified logistic GBL (all runs; a missed spike counts as zero"
+             rf" position error) — all-runs position slope ${slope_pos:.2f}$, see Figure 2 below")
 fig.tight_layout()
 plt.show()
 
 print()
-print(f"Position-error empirical slope: {slope_pos:.3f}  (Corollary 11, coro:logistic_sinc4_recovery, predicts -0.500)")
+print(f"All-runs position-error slope: {slope_pos:.3f} (biased low at small n by missed spikes); "
+      f"slope on the sizes where every spike is found: {slope_full:.3f} (Corollary 4.4 predicts -0.500)")
 
 # %% [markdown]
-# **Reading Figure O'.** *Position* recovery error follows the
-# $\mathcal{O}(1/\sqrt n)$ slope predicted by Corollary 11
-# (`coro:logistic_sinc4_recovery`, left panel): the functional-noise /
-# kernel-mean-embedding bound on the dual proxy translates directly into a
-# position-localisation rate on the support. *Amplitude* error is
-# bias-dominated and scales as $\lambda_n = 0.7/\sqrt n$ (right panel) — also
-# $1/\sqrt n$ but driven by the lasso shrinkage of the regulariser, an
-# artefact of taking $\lambda \to 0$ at any finite rate. Together these are
-# the two components of Corollary 11's total bound
-# $\mathcal{O}_\mathbb{P}(\lambda + C_\varphi/\sqrt n)$, validated empirically at the
-# cluster-aggregated level.
+# **Reading Figure O'.** With $\lambda_n = 0.7/\sqrt n$, the smallest spike
+# (amplitude $1$) is often lost at small $n$: all three spikes are found in
+# about 22% of the runs at $n=500$ and 86% at $n=1000$, and in every run from
+# $n=2000$ on. A missed spike contributes zero to the cluster-aggregated
+# position error (its centroid defaults to the truth), so the all-runs curve is
+# biased low at small $n$; the publication figure below therefore shows the
+# position error over the runs that find every spike, with the detection rate.
+# On the sizes where every run finds every spike, the fitted slope is about
+# $-0.57$ (bootstrap 95% interval printed above), to be compared with the
+# $-1/2$ of Corollary 4.4 (`coro:logistic_sinc4_recovery`); the Gaussian
+# feature map lies outside the matched setting of that corollary, so this is a
+# comparison, not a verification. The *amplitude* error (right panel) is
+# dominated by the shrinkage bias of the regulariser and by the missed spikes
+# at small $n$.
 
 # %% [markdown]
 # ## §D — Takeaways
@@ -1617,27 +1674,31 @@ print(f"Position-error empirical slope: {slope_pos:.3f}  (Corollary 11, coro:log
 # | Well-spec assumption is verifiable on the data via binned $\bar y$ vs $\sigma(g^\star)$. | Figure M' overlay. |
 # | The empirical-logistic GBL is solved by CPGD + the FY-tracker diagnostic of Theorem 1 of the companion paper. | Figure N decomposition. |
 # | The recovered measure matches $\mu^\star$ at the spike level. | Figure N' overlay. |
-# | The recovery error scales as $\mathcal{O}_{\mathbb{P}}(\sqrt{\log n/n})$ at $\lambda_n \asymp \sqrt{\log n/n}$. | Figure O' slope $\approx -1/2$. |
+# | The recovery error scales as $\mathcal{O}_{\mathbb{P}}(\sqrt{\log n/n})$ at $\lambda_n \asymp \sqrt{\log n/n}$. | Figure 2: position slope $\approx -0.57$ on $n \ge 2000$ against $-1/2$ (Gaussian run, outside the matched setting); detection rate shown at small $n$. |
 #
-# This is the operational form of **Corollary 11**
-# (`coro:logistic_sinc4_recovery`): the well-specified logistic GBL with the
-# sinc-4 pivot (verified via the Kernel Switch, **Proposition 9**) delivers the
-# parametric statistical rate *with no oracle dependence on $\mu^\star$*, the
-# Fenchel–Young tolerance of **Theorem 1** certifying support recovery.
+# These runs are compared with **Corollary 4.4**
+# (`coro:logistic_sinc4_recovery`), which guarantees the parametric statistical
+# rate for the well-specified logistic GBL with a band-limited feature map
+# matched to the sinc-4 kernel. The Gaussian feature map used here lies outside
+# that matched setting, so the observed slope shows the rate on this run; it is
+# not a consequence of the corollary. The Fenchel–Young gap of **Theorem 1** is
+# computed along the way *with no oracle dependence on $\mu^\star$*.
 
 # %% [markdown]
-# # Paper II figure (Figure 1)
+# # Paper II, first version (Gaussian design)
 #
-# We assemble the publication figure of Paper II §4.2 (`sec:experiments`)
-# and save it into `FIGS_DIR`, where the Paper II source references it as
-# `\includegraphics{figs/fig_logistic_well_spec.pdf}`.
+# These cells reproduce the two figures of §4.2 of the first version of Paper II,
+# with a Gaussian feature map, and save them into `FIGS_DIR / "earlier_gaussian"`.
+# The revised Paper II uses the spectral design: see the section at the end of this
+# notebook and `spectral/`.
 
 # %% [markdown]
-# ## Paper II, Figure 1 — Worked example: logistic GBL, well-specified ($n=2000$)
+# ## Paper II, first version, Figure 1 — Worked example: logistic GBL, well-specified ($n=2000$)
 #
 # The $2\times 2$ panel of Paper II §4.2 (`fig:logistic_well_spec`), illustrating
-# the worked example of Paper II §4.1 (`sec:logistic_sinc4`) and the parametric
-# rate of **Corollary 11** (`coro:logistic_sinc4_recovery`):
+# the worked example of Paper II §4.1 (`sec:logistic_sinc4`) with a Gaussian
+# feature map, compared with the parametric rate of **Corollary 4.4**
+# (`coro:logistic_sinc4_recovery`):
 #  - **(a).** Noiseless logit $g^\star = \Phi\mu^\star$ and ground-truth spikes.
 #  - **(b).** Well-spec verification: binned empirical
 #    $\bar{\mathbf 1\{y=+1\}}$ vs $\sigma(g^\star)$.
@@ -1715,8 +1776,50 @@ ax.set_title(r"(d) Recovered measure ($\lambda_n = 0.3/\sqrt{n}$)")
 ax.grid(True, alpha=0.3); ax.legend(loc="upper right")
 
 fig3.tight_layout()
-fig3.savefig(FIGS_DIR / "fig_logistic_well_spec.pdf")
-print(f"Saved {FIGS_DIR / 'fig_logistic_well_spec.pdf'}")
+(FIGS_DIR / "earlier_gaussian").mkdir(parents=True, exist_ok=True)
+fig3.savefig(FIGS_DIR / "earlier_gaussian" / "fig_logistic_well_spec.pdf")
+print(f"Saved {FIGS_DIR / 'earlier_gaussian' / 'fig_logistic_well_spec.pdf'}")
+plt.show()
+
+# %% [markdown]
+# ## Paper II, first version, Figure 2 — Position-error rate with confidence intervals
+#
+# The publication figure (`fig:logistic_rate_ci`, Paper II §4.2): the converged
+# sweep of §C, $n\in\{500, 1000, 2000, 5000, 10000\}$ with
+# $\lambda_n = 0.7/\sqrt n$, `N_REPETITIONS` independent draws per $n$; mean
+# cluster-aggregated position error over the runs that find every spike, with a
+# shaded 95% confidence interval on the mean and the detection rate written at
+# each point; power-law fit on the sizes where every run finds every spike, and
+# reference slope $-1/2$. The Gaussian feature map lies outside the matched
+# setting of **Corollary 4.4** (`coro:logistic_sinc4_recovery`): the slope $-1/2$
+# is what the run is compared against, not what the theory guarantees for it.
+
+# %%
+fig4, ax4 = plt.subplots(1, 1, figsize=(6.4, 4.0))
+ax4.fill_between(ns, pos_ok_mean - pos_ok_ci, pos_ok_mean + pos_ok_ci, color="C0",
+                 alpha=0.20, label=fr"95% CI on the mean ({N_REPETITIONS} draws per $n$)")
+ax4.plot(ns, pos_ok_mean, "o-", color="C0", linewidth=2, markersize=6,
+         label="position error, runs finding all spikes")
+ax4.plot(ns[full], np.exp(intercept_full) * ns[full] ** slope_full, color="0.25",
+         linestyle="--", linewidth=1.5, zorder=4,
+         label=fr"fit on $n\geq {int(ns[full][0])}$, slope ${slope_full:.2f}$")
+ax4.plot(ns, pos_ok_mean[-1] * np.sqrt(ns[-1] / ns), color="C3", linestyle=":",
+         linewidth=2, label=r"reference slope $-1/2$")
+for n_, m_, r_ in zip(ns, pos_ok_mean, det_rate):
+    ax4.annotate(f"{r_:.0%}", (n_, m_), textcoords="offset points", xytext=(0, 9),
+                 ha="center", fontsize=8, color="C0")
+ax4.set_xscale("log"); ax4.set_yscale("log")
+ax4.set_xlabel("sample size $n$")
+ax4.set_ylabel(r"$\sum_j |\hat x_j - x_j^\star|$ (cluster-aggregated)")
+ax4.grid(True, which="both", alpha=0.3); ax4.legend(loc="lower left", fontsize=8)
+fig4.tight_layout()
+(FIGS_DIR / "earlier_gaussian").mkdir(parents=True, exist_ok=True)
+fig4.savefig(FIGS_DIR / "earlier_gaussian" / "fig_logistic_rate_ci.pdf")
+print(f"Saved {FIGS_DIR / 'earlier_gaussian' / 'fig_logistic_rate_ci.pdf'}")
+print("conditional position mean by n: "
+      + ", ".join(f"{int(n)}: {m:.4f} +/- {c:.4f} ({r:.0%} found)"
+                  for n, m, c, r in zip(ns, pos_ok_mean, pos_ok_ci, det_rate)))
+print("max final FY gap by n: " + ", ".join(f"{n}: {max(GAPS_BY_N[n]):.1e}" for n in LOG_N_GRID))
 plt.show()
 
 # %%
@@ -1724,12 +1827,32 @@ plt.show()
 mpl.rcParams.update(_prev_rc)
 
 # %% [markdown]
+# ## Paper II, Section 3.4 — spectral design (random Fourier features)
+#
+# Figure 1 of Paper II (Section 3.4) uses the spectral design: design points $(\omega, b)$ with $\omega$ drawn
+# from the sinc-4 spectrum and $b$ uniform on $[0, 2\pi)$, atoms $\sqrt2\cos(\omega x + b)$. The scripts are in
+# `spectral/` (see `spectral/README.md`). The cell below runs one draw at small scale ($n = 500$, $T = 2000$).
+# The published figure is `fig_logistic_spectral_single.pdf` ($n = 2000$, $T = 20\,000$).
+
+# %%
+# One draw of the spectral experiment at small scale; writes fig_single_inside_n500.pdf into FIGS_DIR.
+import subprocess
+_spec = Path("spectral").resolve()
+subprocess.run([sys.executable, str(_spec / "make_fig_single_rff.py"), "--n", "500", "--T", "2000",
+                "--out", str(FIGS_DIR)], check=True, env={**_os.environ, "OMP_NUM_THREADS": "1"})
+
+# %% [markdown]
 # ---
 # # End of notebook
 #
-# Running all cells regenerates the four publication figures into `FIGS_DIR`:
+# Running all cells regenerates into `FIGS_DIR`:
 #
 # - `fig_lion_muon_delta.pdf` — Paper I, Figure 1 (§5.2);
 # - `fig_certificate_evolution.pdf` — Paper I, Figure 2 (§5.1);
 # - `fig_fy_decomposition_synthetic.pdf` — Paper I, Figure 3 (§5.1);
-# - `fig_logistic_well_spec.pdf` — Paper II, Figure 1 (§4.2).
+# - `earlier_gaussian/fig_logistic_well_spec.pdf` and `earlier_gaussian/fig_logistic_rate_ci.pdf` — Paper II,
+#   first version, Figures 1 and 2 (§4.2);
+# - `fig_single_inside_n500.pdf` — one small-scale draw of the spectral experiment.
+#
+# The figure of the current Paper II, `fig_logistic_spectral_single.pdf`, comes from `spectral/`
+# (see `spectral/README.md`).

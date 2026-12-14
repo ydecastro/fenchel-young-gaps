@@ -361,6 +361,11 @@ def cluster_recovery_error(
 
     Particles outside every truth-spike cluster contribute to `spurious_mass`.
 
+    A truth spike with no active particle within `cluster_radius` is *missed*:
+    its amplitude error is the full $|a_j^\star|$, but its position term is 0
+    (the centroid defaults to the truth). `n_missed` and `missed` report these
+    spikes, so that position errors can be read conditionally on detection.
+
     This is the natural metric when CPGD spreads the recovery of each spike
     over many active particles (typical in continuous BLASSO with Gaussian
     features).
@@ -371,7 +376,9 @@ def cluster_recovery_error(
         truth_amp_signed = truth_signs.float() * truth_amps
         return dict(amp_err=float(truth_amp_signed.abs().sum()), pos_err=0.0,
                     total_err=float(truth_amp_signed.abs().sum()),
-                    spurious_mass=0.0, cluster_amps=[], cluster_pos=[])
+                    spurious_mass=0.0, cluster_amps=[], cluster_pos=[],
+                    n_missed=int(truth_amps.numel()),
+                    missed=list(range(int(truth_amps.numel()))))
 
     pos = (particles.positions[mask].detach().squeeze(-1)
            if particles.positions.shape[1] == 1
@@ -385,6 +392,7 @@ def cluster_recovery_error(
     truth_amp_signed = truth_signs.float() * truth_amps
 
     cluster_amps, cluster_pos, claimed = [], [], torch.zeros_like(amp_signed, dtype=torch.bool)
+    missed = []
     pos_err, amp_err = 0.0, 0.0
     for j in range(truth_locs_squeezed.shape[0]):
         d = ((pos - truth_locs_squeezed[j]).abs()
@@ -400,6 +408,7 @@ def cluster_recovery_error(
         else:
             cluster_a = 0.0
             cluster_p = float(truth_locs_squeezed[j])
+            missed.append(j)
         cluster_amps.append(cluster_a)
         cluster_pos.append(cluster_p)
         amp_err += abs(cluster_a - float(truth_amp_signed[j]))
@@ -409,4 +418,5 @@ def cluster_recovery_error(
     return dict(amp_err=amp_err, pos_err=pos_err,
                 total_err=amp_err + pos_err,
                 spurious_mass=spurious_mass,
-                cluster_amps=cluster_amps, cluster_pos=cluster_pos)
+                cluster_amps=cluster_amps, cluster_pos=cluster_pos,
+                n_missed=len(missed), missed=missed)
