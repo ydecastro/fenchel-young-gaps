@@ -3,4 +3,5 @@ __pycache__/
 .DS_Store
 .ipynb_checkpoints/
 .venv/
-spectral/out/
+illustration/out/*
+!illustration/out/.gitkeep
