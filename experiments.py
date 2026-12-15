@@ -26,15 +26,16 @@
 #
 # The notebook reproduces the three figures of Paper I and the two figures of the
 # first version of Paper II (Gaussian design), together with the short in-text
-# verification checks quoted in their experiment sections. The figure of the
-# current Paper II (spectral design) comes from the scripts in `spectral/`:
+# verification checks quoted in their experiment sections. The two figures of the
+# current Paper II come from the scripts in `illustration/`:
 #
 # | Part | Paper | Figure | File | Where |
 # |---|---|---|---|---|
 # | I | Paper I | Fig 1 (`fig:lion_muon_delta`) | `fig_lion_muon_delta.pdf` | intro + §5.2 |
 # | I | Paper I | Fig 2 (`fig:certificate_evolution`) | `fig_certificate_evolution.pdf` | §5.1 |
 # | I | Paper I | Fig 3 (`fig:fy_decomposition_synthetic`) | `fig_fy_decomposition_synthetic.pdf` | §5.1 |
-# | II | Paper II | Fig 1 (`fig:logistic_well_spec`) | `fig_logistic_spectral_single.pdf` | §3.4, `spectral/` |
+# | II | Paper II | Fig 1 (`fig:gbl_illustration`) | `fig_gbl_teaser.pdf` | §1, `illustration/` |
+# | II | Paper II | Fig 2 (`fig:gbl_noise`) | `fig_gbl_noise.pdf` | §3.2, `illustration/` |
 # | II | Paper II, first version | Fig 1, Gaussian design | `earlier_gaussian/fig_logistic_well_spec.pdf` | this notebook |
 # | II | Paper II, first version | Fig 2, Gaussian design | `earlier_gaussian/fig_logistic_rate_ci.pdf` | this notebook |
 #
@@ -1101,10 +1102,9 @@ plt.show()
 # ---
 # # Part II — Paper II experiment (*Localization and Exact Support Recovery for the GBL*)
 #
-# The current Paper II has one figure (Figure 1, `fig:logistic_well_spec`, §3.4): the empirical
-# logistic GBL under the sinc-4 spectral design, solved by CPGD and certified by the Fenchel–Young
-# gap. It lies outside the theory of the paper, which treats the logistic GBL in population
-# (Remark 3.15, `rem:logistic_population`). Its code is in `spectral/` (last section of this notebook).
+# The current Paper II has two figures (`fig:gbl_illustration`, §1, and `fig:gbl_noise`, §3.2), on a
+# population logistic GBL with Gaussian shifted atoms. Their code is in `illustration/` and does not
+# use this notebook.
 #
 # The cells below reproduce the experiment of a first, unpublished version of Paper II, with a
 # Gaussian feature map. That version compared the runs with a rate on labels, which the current
@@ -1689,8 +1689,7 @@ print(f"All-runs position-error slope: {slope_pos:.3f} (biased low at small n by
 #
 # These cells reproduce the two figures of §4.2 of the first version of Paper II,
 # with a Gaussian feature map, and save them into `FIGS_DIR / "earlier_gaussian"`.
-# The revised Paper II uses the spectral design: see the section at the end of this
-# notebook and `spectral/`.
+# The figures of the current Paper II come from `illustration/`.
 
 # %% [markdown]
 # ## Paper II, first version, Figure 1 — Worked example: logistic GBL, well-specified ($n=2000$)
@@ -1827,21 +1826,6 @@ plt.show()
 mpl.rcParams.update(_prev_rc)
 
 # %% [markdown]
-# ## Paper II, Section 3.4 — spectral design (random Fourier features)
-#
-# Figure 1 of Paper II (Section 3.4) uses the spectral design: design points $(\omega, b)$ with $\omega$ drawn
-# from the sinc-4 spectrum and $b$ uniform on $[0, 2\pi)$, atoms $\sqrt2\cos(\omega x + b)$. The scripts are in
-# `spectral/` (see `spectral/README.md`). The cell below runs one draw at small scale ($n = 500$, $T = 2000$).
-# The published figure is `fig_logistic_spectral_single.pdf` ($n = 2000$, $T = 20\,000$).
-
-# %%
-# One draw of the spectral experiment at small scale; writes fig_single_inside_n500.pdf into FIGS_DIR.
-import subprocess
-_spec = Path("spectral").resolve()
-subprocess.run([sys.executable, str(_spec / "make_fig_single_rff.py"), "--n", "500", "--T", "2000",
-                "--out", str(FIGS_DIR)], check=True, env={**_os.environ, "OMP_NUM_THREADS": "1"})
-
-# %% [markdown]
 # ---
 # # End of notebook
 #
@@ -1851,8 +1835,7 @@ subprocess.run([sys.executable, str(_spec / "make_fig_single_rff.py"), "--n", "5
 # - `fig_certificate_evolution.pdf` — Paper I, Figure 2 (§5.1);
 # - `fig_fy_decomposition_synthetic.pdf` — Paper I, Figure 3 (§5.1);
 # - `earlier_gaussian/fig_logistic_well_spec.pdf` and `earlier_gaussian/fig_logistic_rate_ci.pdf` — Paper II,
-#   first version, Figures 1 and 2 (§4.2);
-# - `fig_single_inside_n500.pdf` — one small-scale draw of the spectral experiment.
+#   first version, Figures 1 and 2 (§4.2).
 #
-# The figure of the current Paper II, `fig_logistic_spectral_single.pdf`, comes from `spectral/`
-# (see `spectral/README.md`).
+# The two figures of the current Paper II, `fig_gbl_teaser.pdf` and `fig_gbl_noise.pdf`, come from
+# `illustration/` (see `illustration/README.md`).

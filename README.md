@@ -11,8 +11,8 @@ Aubin-Frankowski and Yohann De Castro (2026)**:
 One notebook, `experiments.ipynb` (source of truth: `experiments.py` in
 [jupytext](https://jupytext.readthedocs.io/) percent format), reproduces the
 three figures of Paper I, the two figures of a first, unpublished version of
-Paper II (Gaussian design) and the in-text verification checks quoted in the papers'
-experiment sections. The figure of Paper II comes from `spectral/`.
+Paper II (Gaussian design) and the in-text verification checks quoted in their
+experiment sections. The two figures of Paper II come from `illustration/`.
 
 ## Figures ↔ papers
 
@@ -21,9 +21,14 @@ experiment sections. The figure of Paper II comes from `spectral/`.
 | I | Paper I, Fig 1 (§5.2) | Certifiability of Lion-K and Muon | `fig_lion_muon_delta.pdf` |
 | I | Paper I, Fig 2 (§5.1) | Dual certificate evolution along CPGD | `fig_certificate_evolution.pdf` |
 | I | Paper I, Fig 3 (§5.1) | Fenchel–Young duality-gap decomposition | `fig_fy_decomposition_synthetic.pdf` |
-| II | Paper II, Fig 1 (§3.4) | Empirical logistic GBL under the spectral design, one draw (outside the theory of the paper) | `fig_logistic_spectral_single.pdf` |
+| II | Paper II, Fig 1 (§1) | Population logistic GBL on one instance: precertificate of the NDSC (a); localization error and its bound against the largest logit, with the number of spikes (b) | `fig_gbl_teaser.pdf` |
+| II | Paper II, Fig 2 (§3.2) | Same instance where the NDSC holds: error against λ with the first-order expansion (a); region of exact recovery in the plane (λ, noise norm) (b) | `fig_gbl_noise.pdf` |
 
-The figure of Paper II comes from the scripts in `spectral/` (random Fourier features; see `spectral/README.md`).
+The two figures of Paper II come from `illustration/`: a population logistic GBL with Gaussian shifted atoms,
+three spikes, and the amplitude scale as the only knob. `make_figures.py` draws both figures from the stored
+data in a few seconds; one script per panel recomputes the data from scratch, every plotted solution is
+certified numerically, and `check/` is an independent re-implementation that re-derives the numbers quoted in
+the paper. See `illustration/README.md`.
 
 ## Structure
 
@@ -34,7 +39,18 @@ fenchel-young-gaps/
 ├── requirements.txt
 ├── experiments.py           # the notebook in jupytext "percent" format (source of truth)
 ├── experiments.ipynb        # the same notebook in .ipynb form
-├── figs/                    # generated figures (created on first run)
+├── figs/                    # the figures of the two papers
+├── illustration/            # Figures 1 and 2 of Paper II (see illustration/README.md)
+│   ├── instance.py          # the instance: design, Gaussian atoms, links, precertificate
+│   ├── solver.py            # sliding Frank–Wolfe, reduced KKT system, Fenchel–Young gap (Figure 2)
+│   ├── precertificate.py    # NDSC test, constants of Theorem 3.4, first-order expansion
+│   ├── localization.py      # solver and bound of Theorem 2.9 for the amplitude scan (Figure 1(b))
+│   ├── run_*.py             # one script per panel
+│   ├── certify.py           # certification of every plotted solution
+│   ├── make_figures.py      # the two figures, from data/ only
+│   ├── check/               # independent re-implementation; entry script check/run_check.py
+│   ├── data/                # stored results (JSON, 0.8 MB)
+│   └── out/                 # output folder of the scripts (kept empty)
 └── gbl/                     # shared utilities imported by the notebook
     ├── particles.py         # Particles, MirrorRetraction
     ├── problems.py          # GaussianBlasso, LogisticGaussianBlasso, ...
@@ -59,6 +75,15 @@ them (e.g. into a LaTeX project):
 ```bash
 FYG_FIGS_DIR=/path/to/latex/figs jupyter nbconvert --to notebook --execute experiments.ipynb
 ```
+
+The two figures of Paper II do not use the notebook:
+
+```bash
+python illustration/make_figures.py        # a few seconds, from the stored data; writes to illustration/out/
+```
+
+Recomputing their data from scratch takes about 15 minutes, and the independent check about 5 minutes
+(commands in `illustration/README.md`). These scripts need numpy, scipy and matplotlib only.
 
 A full run takes roughly 1.5 to 2 hours on a laptop. Most of it is the logistic
 rate sweep of the first version of Paper II (Gaussian design): five sample sizes up to n = 10 000,
