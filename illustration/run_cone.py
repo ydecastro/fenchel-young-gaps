@@ -2,8 +2,8 @@
 
 u is the tilt direction of the figures (||u||_{H_0^{-1}} = 1), so that ||w||_{H_0^{-1}} = t. Theorem 3.4 predicts
 a cone ||w|| <= alpha lambda of exact recovery.
-  scan   22 x 22 geometric grid, lambda in [1e-4, 0.1] and t in [1e-5, 0.97 t_max] (t_max: largest t with
-         m* - t u in [0, 1]); at each point, sliding Frank-Wolfe from mu = 0 (no use of mu*), Fenchel-Young
+  scan   25 x 25 geometric grid, lambda in [1e-4, 0.07] and t in [1e-5, 0.2] (the largest t with m* - t u in
+         [0, 1] is t_max = 0.241); at each point, sliding Frank-Wolfe from mu = 0 (no use of mu*), Fenchel-Young
          gap and sup |eta|. Class 'exact': three spikes with the signs of mu*, each within 0.05 of a spike of
          mu*; 'extra': more than three spikes; 'missing': fewer; 'other': three spikes otherwise.
   edge   for 36 values of lambda, the largest t for which the three-spike branch of Proposition 3.3 exists,
@@ -118,8 +118,8 @@ if __name__ == "__main__":
     print(f"edges done ({time.time() - T0:.0f} s)", flush=True)
     # ---------------- scan -----------------------------------------------------------
     scan = []
-    lams_s = np.geomspace(1e-4, 0.1, 22)
-    ts = np.geomspace(1e-5, 0.97 * tm, 22)
+    lams_s = np.geomspace(1e-4, 0.07, 25)
+    ts = np.geomspace(1e-5, 0.2, 25)
     for lam in lams_s:
         for t in ts:
             t0 = time.time()

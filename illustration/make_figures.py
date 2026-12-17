@@ -159,8 +159,7 @@ def draw_cone(fig, ax, lab, cone):
     sc = cone["scan"]
     lams = np.array(sc["lams"])
     ts = np.array(sc["ts"])
-    keep = lams < 0.09            # the column lambda = 0.1, where a spike has vanished, is left out
-    lamk = lams[keep]
+    lamk = lams                   # every column of the scan is drawn
     cls = {(r["lam"], r["t"]): r["cls"] for r in sc["rows"]}
     code = {"exact": 0, "extra": 1}
     Z = np.array([[code[cls[(l, t)]] for l in lamk] for t in ts], float)

@@ -10,6 +10,15 @@ The amplitudes are c (0.60, -0.55, 0.45), so b* = 2.468 c. For each c:
         small mass next to x = 0.2 and the sliding Frank-Wolfe above returns three spikes at c = 1.418 and
         1.419, which are not solutions (their certificate exceeds 1), whereas the greedy split step of the
         check resolves the pair;
+      - if the sliding Frank-Wolfe returns a measure that fails its own test (sup |eta| <= 1 + 1e-9, gap
+        <= 1e-12), the solver of the independent check is used at that amplitude as well;
+      - every solution is then brought to its shortest writing (function `consolidate`): near the birth of a
+        spike the certificate is almost flat next to the new spike, and a solver can return its small mass
+        as a cloud of same-sign atoms a few 1e-5 apart, which passes the test at 1e-9 but is not the
+        solution. The same-sign neighbours closer than a threshold are merged (masses added, mass-weighted
+        position), the measure is polished (sliding step, Newton) and the merge is kept if the result
+        passes the test. The thresholds tried are the gaps between same-sign neighbours themselves, from
+        the largest to the smallest, so no length is chosen by hand; the first writing that passes is kept;
   * diagnostics of the solution with the code of localization.py: Fenchel-Young gap, sup |eta| (grid of 4001
     points, every local maximum refined by Newton), number of points where |eta| >= 1 - 1e-8;
   * the two sides of the bound of Theorem 2.9 with the least-squares precertificate eta^0 = Phi^* c^0 (it does
@@ -46,6 +55,8 @@ C_SFW = tuple(np.unique(np.round(np.concatenate([np.arange(0.4, 3.21, 0.1), [1.3
 C_CHECK = (1.41, 1.415, 1.416, 1.417, 1.418, 1.419)
 MERGE_TOL = 1e-6        # same-sign spikes closer than this (in x, i.e. 1.4e-5 Fisher-Rao units) are merged
 ZERO_REL = 1e-15        # amplitudes below ZERO_REL * ||a||_1 (rounding level) are removed
+CERT_TOL = 1e-9         # test of a solution: sup |eta| <= 1 + CERT_TOL (the stopping rule of the solvers) ...
+GAP_TOL = 1e-12         # ... and Fenchel-Young gap <= GAP_TOL
 
 
 def refined_local_max(inst, p, grid, scale=1.0):
@@ -105,6 +116,43 @@ def solve_sfw(S):
     x, a = S.newton_polish(x, a, sg)
     x, a, sg = S.prune_merge(x, a, sg, merge_tol=MERGE_TOL, zero_tol=ZERO_REL * float(np.sum(np.abs(a))))
     return x, a, dict(n_raw_sfw=int(n_raw), n_outer=len(log))
+
+
+def passes(S, x, a):
+    """The test of a solution: sup |eta| <= 1 + CERT_TOL and Fenchel-Young gap <= GAP_TOL."""
+    if len(x) == 0:
+        return False
+    g = S.gap(x, a)
+    return bool(g["sup_eta"] <= 1 + CERT_TOL and g["gap"] <= GAP_TOL)
+
+
+def consolidate(S, x, a):
+    """Shortest writing of the measure (x, a) among the merges of same-sign neighbours that pass the test.
+
+    The gaps between neighbours of the same sign are sorted; for each gap d, from the largest to the smallest,
+    each chain of same-sign neighbours with successive gaps <= d is merged (masses added, mass-weighted position), the
+    measure is polished (sliding step, Newton, counting rule) and kept if it passes the test. A measure with
+    no pair of same-sign neighbours, or whose merges all fail, is returned unchanged."""
+    order = np.argsort(x)
+    x, a = np.asarray(x, float)[order], np.asarray(a, float)[order]
+    sg = np.sign(a)
+    gaps = sorted({float(x[i + 1] - x[i]) for i in range(len(x) - 1) if sg[i] == sg[i + 1]}, reverse=True)
+    info = dict(n_before=int(len(x)), n_after=int(len(x)), tried=0, merged_below=None)
+    for d in gaps:
+        info["tried"] += 1
+        # chains of same-sign neighbours whose successive gaps are all <= d (single linkage)
+        cut = [0] + [i + 1 for i in range(len(x) - 1) if sg[i] != sg[i + 1] or x[i + 1] - x[i] > d] + [len(x)]
+        am = np.array([np.sum(a[i:j]) for i, j in zip(cut[:-1], cut[1:])])
+        xm = np.array([np.sum(x[i:j] * np.abs(a[i:j])) / np.sum(np.abs(a[i:j])) for i, j in zip(cut[:-1], cut[1:])])
+        sm = np.array([sg[i] for i in cut[:-1]])
+        xm, am = S.slide(xm, am, sm)
+        xm, am, sm = S.prune_merge(xm, am, sm, merge_tol=MERGE_TOL, zero_tol=ZERO_REL * float(np.sum(np.abs(am))))
+        xm, am = S.newton_polish(xm, am, sm)
+        xm, am, sm = S.prune_merge(xm, am, sm, merge_tol=MERGE_TOL, zero_tol=ZERO_REL * float(np.sum(np.abs(am))))
+        if passes(S, xm, am):
+            info.update(n_after=int(len(xm)), merged_below=float(d))
+            return xm, am, info
+    return x, a, info
 
 
 def solve_check(c):
@@ -167,6 +215,12 @@ if __name__ == "__main__":
         else:
             x, a, info = solve_sfw(S)
             solver = "sliding_frank_wolfe"
+            if not passes(S, x, a):
+                info_sfw = info
+                x, a, info = solve_check(c)
+                info["sfw_failed"] = info_sfw
+                solver = "check_grid_newton"
+        x, a, info["consolidation"] = consolidate(S, x, a)
         r = diagnostics(inst, S, x, a, c0, marg, sup_phi2, grid, w, LAM)
         r.update(c=float(c), b_star=inst.b_star, solver=solver, solver_info=info, ndsc=ndsc(inst, grid),
                  elapsed_s=time.perf_counter() - t0)

@@ -82,7 +82,7 @@ The two figures of Paper II do not use the notebook:
 python illustration/make_figures.py        # a few seconds, from the stored data; writes to illustration/out/
 ```
 
-Recomputing their data from scratch takes about 15 minutes, and the independent check about 5 minutes
+Recomputing their data from scratch takes about 10 minutes, and the independent check about 5 minutes
 (commands in `illustration/README.md`). These scripts need numpy, scipy and matplotlib only.
 
 A full run takes roughly 1.5 to 2 hours on a laptop. Most of it is the logistic

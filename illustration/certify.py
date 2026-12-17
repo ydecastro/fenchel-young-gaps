@@ -114,13 +114,13 @@ def part_cone(data):
 
 
 def part_cone_many(data):
-    """Figure 2(b): the cells with five spikes or more (far above the edge), columns lambda < 0.09."""
+    """Figure 2(b): the cells with five spikes or more (far above the edge)."""
     scan = json.loads((data / "cone.json").read_text())["scan"]
     I = Inst(c=1.0)
     u = tilt_u(I, 0.65)
     out = []
     for r in scan["rows"]:
-        if r["lam"] > 0.09 or r["n"] < 5:
+        if r["n"] < 5:
             continue
         t0 = time.time()
         ce = certify(I, r["lam"], r["t"] * u, np.array(r["a"]), np.array(r["x"]))
